@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Navigate, useNavigate, useSearchParams } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import CountryMap, { MAP_HEIGHT, MAP_WIDTH } from '../components/CountriesMap'
 import GuessInput from '../components/GuessInput'
+import HintBar, { type HintKind } from '../components/HintBar'
 import ScoreBoard from '../components/ScoreBoard'
 import Timer from '../components/Timer'
 import AnswerFeedback, { type Feedback } from '../components/AnswerFeedback'
@@ -52,6 +53,7 @@ export default function GamePage({ mode = 'classic' }: Props) {
   const [flash, setFlash] = useState<'success' | 'error' | null>(null)
   const [remainingMs, setRemainingMs] = useState(GAME_DURATION_MS)
   const [started, setStarted] = useState(false)
+  const [hints, setHints] = useState(0)
 
   const roundStartedAt = useRef(0)
   const endedRef = useRef(false)
@@ -59,6 +61,7 @@ export default function GamePage({ mode = 'classic' }: Props) {
   const usedRef = useRef<Set<string>>(new Set())
   const answersRef = useRef<RoundAnswer[]>([])
   const guessRef = useRef('')
+  const hintsRef = useRef(0)
   const streakRef = useRef(0)
   const scoreRef = useRef(0)
   const foundRef = useRef(0)
@@ -68,6 +71,10 @@ export default function GamePage({ mode = 'classic' }: Props) {
   const [dailyIndex, setDailyIndex] = useState(0)
 
   const pool = useMemo(() => poolFor(gameMode), [gameMode])
+  const hintKinds = useMemo<HintKind[]>(
+    () => (isDaily || gameMode.region === 'world' ? ['region', 'letter', 'flag'] : ['letter', 'flag']),
+    [isDaily, gameMode.region],
+  )
 
   const finishGame = useCallback(() => {
     if (endedRef.current) return
@@ -82,6 +89,7 @@ export default function GamePage({ mode = 'classic' }: Props) {
           countryId: id,
           guess: pending || null,
           elapsedMs: performance.now() - roundStartedAt.current,
+          hints: hintsRef.current,
         })
       }
     }
@@ -92,7 +100,8 @@ export default function GamePage({ mode = 'classic' }: Props) {
       const squares: DailySquare[] = dailyQueueRef.current.map((countryId) => {
         const d = graded.details.find((x) => x.countryId === countryId)
         if (!d || d.guess == null) return 'skip'
-        return d.correct ? 'hit' : 'miss'
+        if (!d.correct) return 'miss'
+        return d.hints ? 'hint' : 'hit'
       })
       saveDailyRecord({
         date: dailyKey,
@@ -144,6 +153,8 @@ export default function GamePage({ mode = 'classic' }: Props) {
     setCurrentId(nextId)
     setGuess('')
     guessRef.current = ''
+    hintsRef.current = 0
+    setHints(0)
     roundStartedAt.current = performance.now()
   }, [pool, finishGame, isDaily])
 
@@ -157,6 +168,7 @@ export default function GamePage({ mode = 'classic' }: Props) {
         countryId: id,
         guess: guessValue,
         elapsedMs: performance.now() - roundStartedAt.current,
+        hints: hintsRef.current,
       }
       answersRef.current.push(answer)
 
@@ -274,8 +286,10 @@ export default function GamePage({ mode = 'classic' }: Props) {
     return () => window.clearInterval(id)
   }, [started, finishGame])
 
-  if (!isDaily && !playerName) {
-    return <Navigate to="/" replace />
+  function takeHint() {
+    if (hintsRef.current >= hintKinds.length || endedRef.current) return
+    hintsRef.current += 1
+    setHints(hintsRef.current)
   }
 
   const feature = features && currentId ? getFeatureById(features, currentId) : undefined
@@ -308,13 +322,22 @@ export default function GamePage({ mode = 'classic' }: Props) {
             <CountryMap path={path} flash={flash} animateKey={currentId ?? 'x'} />
             <AnswerFeedback feedback={feedback} worldMap={worldMap} />
           </div>
+          {currentId && (
+            <HintBar
+              countryId={currentId}
+              hints={hints}
+              kinds={hintKinds}
+              onHint={takeHint}
+              disabled={remainingMs <= 0}
+            />
+          )}
           <GuessInput
             value={guess}
             onChange={(v) => {
               setGuess(v)
               guessRef.current = v
             }}
-            onSubmit={() => recordAndAdvance(guess.trim())}
+            onSubmit={(value) => recordAndAdvance(value)}
             onSkip={() => recordAndAdvance(null)}
             disabled={remainingMs <= 0}
           />

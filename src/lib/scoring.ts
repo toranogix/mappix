@@ -10,7 +10,10 @@ export function comboMultiplier(streak: number): number {
   return 1
 }
 
-export function scoreForAnswer(elapsedMs: number, streak = 1): {
+export const HINT_FACTORS = [1, 0.75, 0.5, 0.25]
+export const MAX_HINTS = HINT_FACTORS.length - 1
+
+export function scoreForAnswer(elapsedMs: number, streak = 1, hints = 0): {
   points: number
   multiplier: number
   fast: boolean
@@ -19,7 +22,8 @@ export function scoreForAnswer(elapsedMs: number, streak = 1): {
   const speed = Math.max(0, 50 - Math.floor(elapsedMs / 200))
   const fast = elapsedMs < FAST_ANSWER_MS
   const multiplier = comboMultiplier(streak)
-  const points = Math.round((base + speed + (fast ? FAST_BONUS : 0)) * multiplier)
+  const factor = HINT_FACTORS[Math.min(hints, MAX_HINTS)]
+  const points = Math.round((base + speed + (fast ? FAST_BONUS : 0)) * multiplier * factor)
   return { points, multiplier, fast }
 }
 

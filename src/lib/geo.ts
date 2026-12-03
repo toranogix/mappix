@@ -1,5 +1,5 @@
-import { geoMercator, geoPath } from 'd3-geo'
-import type { Feature, FeatureCollection, Geometry } from 'geojson'
+import { geoArea, geoCentroid, geoDistance, geoMercator, geoPath } from 'd3-geo'
+import type { Feature, FeatureCollection, Geometry, Polygon, Position } from 'geojson'
 import { PLAYABLE_IDS } from '../data/countries'
 
 type CountryProps = {
@@ -69,6 +69,19 @@ export function getFeatureById(
 }
 
 
+const SPREAD = 5
+
+function mainland(country: CountryFeature): CountryFeature {
+  const g = country.geometry
+  if (g.type !== 'MultiPolygon' || g.coordinates.length < 2) return country
+  const polygons: Polygon[] = g.coordinates.map((coordinates) => ({ type: 'Polygon', coordinates }))
+  const main = polygons.reduce((a, b) => (geoArea(b) > geoArea(a) ? b : a))
+  const center = geoCentroid(main)
+  const radius = Math.max(...main.coordinates[0].map((p: Position) => geoDistance(center, p as [number, number])))
+  const kept = polygons.filter((p) => geoDistance(center, geoCentroid(p)) <= radius * SPREAD)
+  return { ...country, geometry: { type: 'MultiPolygon', coordinates: kept.map((p) => p.coordinates) } }
+}
+
 // Build an SVG path fitted to the viewBox
 export function mapPath(
   country: CountryFeature,
@@ -76,14 +89,16 @@ export function mapPath(
   height = 350,
   padding = 28,
 ): string {
-  const projection = geoMercator().fitExtent(
+  const shape = mainland(country)
+  const [lon] = geoCentroid(shape)
+  const projection = geoMercator().rotate([-lon, 0]).fitExtent(
     [
       [padding, padding],
       [width - padding, height - padding],
     ],
-    country,
+    shape,
   )
-  return geoPath(projection)(country) ?? ''
+  return geoPath(projection)(shape) ?? ''
 }
 
 // Pick a random country ID

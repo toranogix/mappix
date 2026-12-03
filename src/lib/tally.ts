@@ -1,4 +1,4 @@
-import { COUNTRY_NAMES_EN } from '../data/countryNamesEn'
+import { ALL_NAMES, acceptedNames } from './countrySearch'
 import { matchesCountry } from './normalize'
 import { scoreForAnswer } from './scoring'
 import { COUNTRY_BY_ID } from '../data/countries'
@@ -7,6 +7,7 @@ export type RoundAnswer = {
   countryId: string
   guess: string | null
   elapsedMs: number
+  hints?: number
 }
 
 export type GradedAnswer = RoundAnswer & {
@@ -22,12 +23,12 @@ export function gradeAnswer(a: RoundAnswer, streakBefore: number): GradedAnswer 
   const meta = COUNTRY_BY_ID.get(a.countryId)
   const countryName = meta?.name ?? a.countryId
   const correct =
-    a.guess != null && meta != null && matchesCountry(a.guess, meta.name, [...meta.aliases, COUNTRY_NAMES_EN[meta.id] ?? ''])
+    a.guess != null && meta != null && matchesCountry(a.guess, acceptedNames(meta.id), ALL_NAMES)
   if (!correct) {
     return { ...a, countryName, correct, points: 0, multiplier: 1, fast: false, streak: 0 }
   }
   const streak = streakBefore + 1
-  const { points, multiplier, fast } = scoreForAnswer(a.elapsedMs, streak)
+  const { points, multiplier, fast } = scoreForAnswer(a.elapsedMs, streak, a.hints ?? 0)
   return { ...a, countryName, correct, points, multiplier, fast, streak }
 }
 

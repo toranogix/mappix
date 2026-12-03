@@ -1652,3 +1652,128 @@
     max-height: min(160px, 32dvh);
   }
 }
+
+.hint-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+}
+
+.hint-bar__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.8rem;
+  font-size: 0.95rem;
+}
+
+.hint-bar__cost {
+  font-size: 0.8rem;
+  opacity: 0.7;
+}
+
+.hint-bar__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hint-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.1rem;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid color-mix(in srgb, var(--cocoa) 30%, transparent);
+  border-radius: var(--radius);
+  background: var(--card);
+  font-weight: 600;
+  animation: hint-in 0.25s ease-out;
+}
+
+.hint-chip--flag {
+  padding: 0.2rem;
+}
+
+.hint-chip--flag img {
+  display: block;
+  height: 1.7rem;
+  width: auto;
+}
+
+@keyframes hint-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+.guess-field {
+  position: relative;
+}
+
+.guess-suggestions {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 5;
+  margin: 0.25rem 0 0;
+  padding: 0.25rem 0;
+  list-style: none;
+  background: var(--card);
+  border: 1px solid color-mix(in srgb, var(--cocoa) 35%, transparent);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--cocoa) 20%, transparent);
+}
+
+.guess-suggestions li {
+  padding: 0.5rem 0.85rem;
+  cursor: pointer;
+}
+
+.guess-suggestions li:hover,
+.guess-suggestions li.is-active {
+  background: color-mix(in srgb, var(--cocoa) 12%, transparent);
+}
+
+.daily-square--hint {
+  background: #c9a227;
+}
+
+.home-player {
+  margin: 0.25rem 0 0;
+  font-size: 0.9rem;
+  text-align: center;
+  opacity: 0.8;
+}
+
+.home-player__change {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.result-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+
+.result-name .field {
+  flex: 1 1 14rem;
+}
+
+.result-name .form-error {
+  flex-basis: 100%;
+  margin: 0;
+}

@@ -85,10 +85,21 @@ for (const feature of world.features) {
   const cy = main.reduce((s, p) => s + p[1], 0) / main.length
 
   const entry = countries[id] ?? { d: '', c: [+cx.toFixed(1), +cy.toFixed(1)] }
-  entry.d += projected.filter(bigEnough).map(ringPath).join('')
+  entry.d += projected.filter((pts) => pts.length >= 3).map(ringPath).join('')
   countries[id] = entry
 
   areas[id] = (areas[id] ?? 0) + rings.reduce((s, r) => s + planarArea(r.map((c) => equalArea(c))), 0)
+}
+
+const DOT = 3
+for (const entry of Object.values(countries)) {
+  const xs = [...entry.d.matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g)]
+  const w = xs.length ? Math.max(...xs.map((m) => +m[1])) - Math.min(...xs.map((m) => +m[1])) : 0
+  const h = xs.length ? Math.max(...xs.map((m) => +m[2])) - Math.min(...xs.map((m) => +m[2])) : 0
+  if (w < DOT * 2 && h < DOT * 2) {
+    const [x, y] = entry.c
+    entry.d += `M${x - DOT} ${y}a${DOT} ${DOT} 0 1 0 ${DOT * 2} 0a${DOT} ${DOT} 0 1 0 ${-DOT * 2} 0Z`
+  }
 }
 
 writeFileSync('public/assets/world-map.json', JSON.stringify({ width: W, height: H, base, countries }))

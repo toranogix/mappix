@@ -10,6 +10,10 @@ export function setStoredPlayerName(name: string) {
   localStorage.setItem(PLAYER_KEY, name.trim().slice(0, 20))
 }
 
+export function clearStoredPlayerName() {
+  localStorage.removeItem(PLAYER_KEY)
+}
+
 export type ResultDetail = {
   countryId?: string
   countryName: string
@@ -33,8 +37,8 @@ export type GameResult = {
 
 const RESULT_KEY = 'mappix-last-result'
 
-export function saveGameResult(result: Omit<GameResult, 'playedAt'>) {
-  const full: GameResult = { ...result, playedAt: Date.now() }
+export function saveGameResult(result: Omit<GameResult, 'playedAt'> & { playedAt?: number }) {
+  const full: GameResult = { ...result, playedAt: result.playedAt ?? Date.now() }
   sessionStorage.setItem(RESULT_KEY, JSON.stringify(full))
 }
 

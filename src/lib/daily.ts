@@ -8,7 +8,7 @@ const DAY_MS = 86_400_000
 const RECORD_PREFIX = 'mappix-daily-'
 const STREAK_KEY = 'mappix-daily-streak'
 
-export type DailySquare = 'hit' | 'miss' | 'skip'
+export type DailySquare = 'hit' | 'hint' | 'miss' | 'skip'
 
 
 export type DailyRecord = {
@@ -120,7 +120,7 @@ export function msUntilTomorrow(now = new Date()): number {
   return next.getTime() - now.getTime()
 }
 
-const SQUARE: Record<DailySquare, string> = { hit: '🟩', miss: '🟥', skip: '⬜' }
+const SQUARE: Record<DailySquare, string> = { hit: '🟩', hint: '🟨', miss: '🟥', skip: '⬜' }
 
 export function squaresText(squares: DailySquare[]): string {
   return squares.map((s) => SQUARE[s]).join('')

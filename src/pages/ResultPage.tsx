@@ -1,12 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type SubmitEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router'
 import { RotateCcw } from 'lucide-react'
 import WorldMap, { type CountryState } from '../components/WorldMap'
 import { COUNTRY_FACTS } from '../data/countryInfo'
 import { countryName } from '../data/countryNamesEn'
 import { useLocale } from '../lib/LocaleContext'
-import { DEFAULT_MODE, isRanked, modeQuery } from '../lib/modes'
-import { loadGameResult } from '../lib/storage'
+import { DEFAULT_MODE, isRanked, modeKey, modeQuery } from '../lib/modes'
+import { loadGameResult, recordBestScore, saveGameResult, setStoredPlayerName } from '../lib/storage'
 import { loadWorldMap, type WorldMapData } from '../lib/worldMap'
 import { fetchStanding, isSupabaseConfigured, submitScore, type Standing } from '../lib/supabase'
 
@@ -18,7 +18,9 @@ export default function ResultPage() {
   const navigate = useNavigate()
   const { locale, t } = useLocale()
   const copy = t.result
-  const [result] = useState(() => loadGameResult())
+  const [result, setResult] = useState(() => loadGameResult())
+  const [nameInput, setNameInput] = useState('')
+  const [nameError, setNameError] = useState('')
   const [submitState, setSubmitState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
   const [errorMsg, setErrorMsg] = useState('')
   const [standings, setStandings] = useState<Standings | null>(null)
@@ -32,7 +34,7 @@ export default function ResultPage() {
   }, [])
 
   useEffect(() => {
-    if (!result || !ranked) return
+    if (!result || !ranked || !result.playerName) return
     let cancelled = false
     const fingerprint = String(result.playedAt)
 
@@ -79,6 +81,20 @@ export default function ResultPage() {
   const best = result.previousBest ?? null
   const isRecord = result.score > 0 && (best == null || result.score > best)
   const tiedRecord = best != null && result.score > 0 && result.score === best
+
+  function saveName(e: SubmitEvent) {
+    e.preventDefault()
+    const name = nameInput.trim().slice(0, 20)
+    if (name.length < 2) {
+      setNameError(t.home.nameError)
+      return
+    }
+    setStoredPlayerName(name)
+    recordBestScore(name, result!.score, modeKey(mode))
+    const named = { ...result!, playerName: name }
+    saveGameResult(named)
+    setResult(named)
+  }
 
   function replay() {
     sessionStorage.removeItem(SUBMITTED_KEY)
@@ -151,6 +167,29 @@ export default function ResultPage() {
         </div>
       </div>
 
+      {ranked && !result.playerName && (
+        <form className="result-name" onSubmit={saveName}>
+          <div className="field">
+            <label htmlFor="result-player">{copy.askName}</label>
+            <input
+              id="result-player"
+              type="text"
+              maxLength={20}
+              placeholder={t.home.placeholder}
+              value={nameInput}
+              onChange={(e) => {
+                setNameInput(e.target.value)
+                setNameError('')
+              }}
+            />
+          </div>
+          <button type="submit" className="btn btn-primary">
+            {copy.saveScore}
+          </button>
+          {nameError && <p className="form-error">{nameError}</p>}
+        </form>
+      )}
+
       {standings && (
         <ul className="result-standings">
           {standingLine(copy.today, standings.day)}
@@ -159,11 +198,16 @@ export default function ResultPage() {
       )}
 
       <div className="result-replay">
-        <button type="button" className="btn btn-primary result-replay__btn" onClick={replay} autoFocus>
+        <button
+          type="button"
+          className={`btn ${ranked && !result.playerName ? 'btn-ghost' : 'btn-primary'} result-replay__btn`}
+          onClick={replay}
+          autoFocus={!ranked || Boolean(result.playerName)}
+        >
           <RotateCcw size={20} aria-hidden />
           {copy.replay}
         </button>
-        <span className="result-replay__hint">{copy.replayHint}</span>
+        {(!ranked || result.playerName) && <span className="result-replay__hint">{copy.replayHint}</span>}
       </div>
 
       {result.details.length > 0 && (

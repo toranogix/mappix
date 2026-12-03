@@ -1,8 +1,8 @@
-import { useEffect, useState, type SubmitEvent } from 'react'
+import { useState, type SubmitEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Flame, Globe } from 'lucide-react'
 import { useLocale } from '../lib/LocaleContext'
-import { getStoredPlayerName, setStoredPlayerName } from '../lib/storage'
+import { clearStoredPlayerName, getStoredPlayerName } from '../lib/storage'
 import { getDailyRecord, getDayStreak, puzzleNumber, todayKey } from '../lib/daily'
 import { getDiscovered } from '../lib/collection'
 import { COUNTRIES } from '../data/countries'
@@ -21,7 +21,6 @@ export default function HomePage() {
   const navigate = useNavigate()
   const {locale, t} = useLocale()
   const [name, setName] = useState(() => getStoredPlayerName())
-  const [error, setError] = useState('')
   const copy = t.home
   const dailyKey = todayKey()
   const dailyDone = getDailyRecord(dailyKey) != null
@@ -29,18 +28,8 @@ export default function HomePage() {
   const [mode, setMode] = useState<GameMode>(() => getLastMode())
   const discoveredCount = Object.keys(getDiscovered()).length
 
-  useEffect(() => {
-    setError('')
-  }, [locale])
-
   function start(e: SubmitEvent) {
     e.preventDefault()
-    const trimmed = name.trim()
-    if (trimmed.length < 2) {
-      setError(copy.nameError)
-      return
-    }
-    setStoredPlayerName(trimmed)
     setLastMode(mode)
     navigate(`/play${modeQuery(mode)}`)
   }
@@ -53,20 +42,6 @@ export default function HomePage() {
       <p className="home-tagline">{copy.tagline}</p>
 
       <form className="home-form" onSubmit={start}>
-        <div className="field">
-          <label htmlFor="player">{copy.nickname}</label>
-          <input
-            id="player"
-            type="text"
-            maxLength={20}
-            placeholder={copy.placeholder}
-            value={name}
-            onChange={(e) => {
-              setName(e.target.value)
-              setError('')
-            }}
-          />
-        </div>
         <div className="home-modes">
           <div className="field">
             <label htmlFor="region">{copy.region}</label>
@@ -98,10 +73,24 @@ export default function HomePage() {
           </div>
         </div>
         {modeQuery(mode) && <p className="home-mode-note">{copy.practiceNote}</p>}
-        {error && <p className="form-error">{error}</p>}
         <button type="submit" className="btn btn-primary home-cta">
           {copy.play}
         </button>
+        {name && (
+          <p className="home-player">
+            {copy.playingAs(name)} ·{' '}
+            <button
+              type="button"
+              className="home-player__change"
+              onClick={() => {
+                clearStoredPlayerName()
+                setName('')
+              }}
+            >
+              {copy.change}
+            </button>
+          </p>
+        )}
       </form>
 
       <Link className={`home-daily${dailyDone ? ' is-done' : ''}`} to="/daily">
