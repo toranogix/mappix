@@ -1,4 +1,5 @@
 // Daily challenge: same countries for everyone on a given date, one attempt
+import type { Messages } from './i18n'
 
 export const DAILY_COUNT = 10
 
@@ -7,6 +8,7 @@ const DAY_MS = 86_400_000
 
 const RECORD_PREFIX = 'mappix-daily-'
 const STREAK_KEY = 'mappix-daily-streak'
+
 
 export type DailySquare = 'hit' | 'hint' | 'miss' | 'skip'
 
@@ -126,9 +128,9 @@ export function squaresText(squares: DailySquare[]): string {
   return squares.map((s) => SQUARE[s]).join('')
 }
 
-export function shareText(record: DailyRecord, streak: number, url: string, pts: string): string {
+export function shareText(t: Messages, record: DailyRecord, streak: number, url: string, pts: string): string {
   return [
-    `Mappix #${record.number} 🗺️`,
+    t.daily.shareText(record.number),
     `${record.found}/${record.squares.length} · ${record.score} ${pts}${streak > 1 ? ` ·  ${streak}` : ''}`,
     url,
   ].join('\n')

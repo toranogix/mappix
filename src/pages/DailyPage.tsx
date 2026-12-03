@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { Check, Share2, Flame } from 'lucide-react'
+import { Check, Copy, Flame, Mail, MessageCircle, Share2, X } from 'lucide-react'
 import { useLocale } from '../lib/LocaleContext'
 import {
   DAILY_COUNT,
@@ -58,25 +58,39 @@ export default function DailyPage() {
   const countdown = useCountdown()
   const [shareState, setShareState] = useState<'idle' | 'copied' | 'error'>('idle')
   const [manualText, setManualText] = useState('')
+  const [menuOpen, setMenuOpen] = useState(false)
+  const shareUrl = `${window.location.origin}/daily`
+  const text = record ? shareText(t, record, streak.count, shareUrl, copy.pts) : ''
+  const canNativeShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
 
   // A new day started while the page was open: reload so the new challenge shows
   useEffect(() => {
     if (countdown <= 0 || todayKey() !== key) window.location.reload()
   }, [countdown, key])
 
-  async function share() {
-    if (!record) return
-    const url = `${window.location.origin}/daily`
-    const text = shareText(record, streak.count, url, copy.pts)
+  async function nativeShare() {
     try {
-      if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
-        await navigator.share({ text })
-        return
-      }
+      await navigator.share({ text })
+      setMenuOpen(false)
+    } catch (err) {
+      if ((err as DOMException)?.name !== 'AbortError') setMenuOpen(true)
+    }
+  }
+
+  function share() {
+    if (!record) return
+    if (canNativeShare && window.matchMedia('(pointer: coarse)').matches) {
+      void nativeShare()
+      return
+    }
+    setMenuOpen((open) => !open)
+  }
+
+  async function copyText() {
+    try {
       await navigator.clipboard.writeText(text)
       copied()
-    } catch (err) {
-      if ((err as DOMException)?.name === 'AbortError') return
+    } catch {
       if (legacyCopy(text)) {
         copied()
         return
@@ -91,6 +105,15 @@ export default function DailyPage() {
       window.setTimeout(() => setShareState('idle'), 2000)
     }
   }
+
+  const message = text.replace(`\n${shareUrl}`, '')
+  const enc = encodeURIComponent
+  const links = [
+    { label: 'WhatsApp', href: `https://wa.me/?text=${enc(text)}` },
+    { label: 'X', href: `https://twitter.com/intent/tweet?text=${enc(text)}` },
+    { label: 'Facebook', href: `https://www.facebook.com/sharer/sharer.php?u=${enc(shareUrl)}` },
+    { label: 'Telegram', href: `https://t.me/share/url?url=${enc(shareUrl)}&text=${enc(message)}` },
+  ]
 
   return (
     <main className="page daily" lang={locale}>
@@ -157,14 +180,56 @@ export default function DailyPage() {
           </div>
 
           <div className="daily-actions">
-            <button type="button" className="btn btn-primary daily-cta" onClick={share}>
-              {shareState === 'copied' ? (
-                <Check size={18} aria-hidden />
-              ) : (
-                <Share2 size={18} aria-hidden />
-              )}
-              {shareState === 'copied' ? copy.copied : copy.share}
+            <button
+              type="button"
+              className="btn btn-primary daily-cta"
+              onClick={share}
+              aria-expanded={menuOpen}
+              aria-controls="share-menu"
+            >
+              <Share2 size={18} aria-hidden />
+              {copy.share}
             </button>
+            {menuOpen && (
+              <div id="share-menu" className="share-menu" role="group" aria-label={copy.shareVia}>
+                <div className="share-menu__head">
+                  <span>{copy.shareVia}</span>
+                  <button
+                    type="button"
+                    className="share-menu__close"
+                    onClick={() => setMenuOpen(false)}
+                    aria-label={copy.shareClose}
+                  >
+                    <X size={18} aria-hidden />
+                  </button>
+                </div>
+                <div className="share-menu__grid">
+                  {links.map((l) => (
+                    <a key={l.label} className="btn btn-ghost" href={l.href} target="_blank" rel="noopener noreferrer">
+                      {l.label}
+                    </a>
+                  ))}
+                  <a className="btn btn-ghost" href={`sms:?&body=${enc(text)}`}>
+                    <MessageCircle size={16} aria-hidden />
+                    {copy.shareSms}
+                  </a>
+                  <a className="btn btn-ghost" href={`mailto:?subject=${enc(copy.shareSubject)}&body=${enc(text)}`}>
+                    <Mail size={16} aria-hidden />
+                    {copy.shareEmail}
+                  </a>
+                  <button type="button" className="btn btn-ghost" onClick={copyText}>
+                    {shareState === 'copied' ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />}
+                    {shareState === 'copied' ? copy.copied : copy.shareCopy}
+                  </button>
+                  {canNativeShare && (
+                    <button type="button" className="btn btn-ghost" onClick={nativeShare}>
+                      <Share2 size={16} aria-hidden />
+                      {copy.shareMore}
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
             {shareState === 'error' && (
               <>
                 <p className="daily-manual-hint">{copy.shareManual}</p>

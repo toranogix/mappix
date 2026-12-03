@@ -1777,3 +1777,47 @@
   flex-basis: 100%;
   margin: 0;
 }
+
+.share-menu {
+  width: 100%;
+  max-width: 28rem;
+  margin: 0.75rem auto 0;
+  padding: 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--cocoa) 30%, transparent);
+  border-radius: var(--radius);
+  background: var(--card);
+  animation: hint-in 0.2s ease-out;
+}
+
+.share-menu__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.6rem;
+  font-weight: 600;
+}
+
+.share-menu__close {
+  display: inline-flex;
+  padding: 0.2rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.share-menu__grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.5rem;
+}
+
+.share-menu__grid .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.55rem 0.6rem;
+  font-size: 0.95rem;
+  text-decoration: none;
+}
