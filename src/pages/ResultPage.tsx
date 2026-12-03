@@ -1,8 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router'
 import { RotateCcw } from 'lucide-react'
+import WorldMap, { type CountryState } from '../components/WorldMap'
+import { COUNTRY_FACTS } from '../data/countryInfo'
+import { countryName } from '../data/countryNamesEn'
 import { useLocale } from '../lib/LocaleContext'
+import { DEFAULT_MODE, isRanked, modeQuery } from '../lib/modes'
 import { loadGameResult } from '../lib/storage'
+import { loadWorldMap, type WorldMapData } from '../lib/worldMap'
 import { fetchStanding, isSupabaseConfigured, submitScore, type Standing } from '../lib/supabase'
 
 const SUBMITTED_KEY = 'mappix-result-submitted'
@@ -17,9 +22,17 @@ export default function ResultPage() {
   const [submitState, setSubmitState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
   const [errorMsg, setErrorMsg] = useState('')
   const [standings, setStandings] = useState<Standings | null>(null)
+  const [worldMap, setWorldMap] = useState<WorldMapData | null>(null)
+  const [selected, setSelected] = useState<string | null>(null)
+  const mode = result?.mode ?? DEFAULT_MODE
+  const ranked = isRanked(mode)
 
   useEffect(() => {
-    if (!result) return
+    loadWorldMap().then(setWorldMap, () => undefined)
+  }, [])
+
+  useEffect(() => {
+    if (!result || !ranked) return
     let cancelled = false
     const fingerprint = String(result.playedAt)
 
@@ -57,7 +70,7 @@ export default function ResultPage() {
     return () => {
       cancelled = true
     }
-  }, [result, copy.unknownError])
+  }, [result, ranked, copy.unknownError])
 
   if (!result) {
     return <Navigate to="/" replace />
@@ -69,8 +82,14 @@ export default function ResultPage() {
 
   function replay() {
     sessionStorage.removeItem(SUBMITTED_KEY)
-    navigate('/play')
+    navigate(`/play${modeQuery(mode)}`)
   }
+
+  const mapStates: Record<string, CountryState> = Object.fromEntries(
+    result.details
+      .filter((d) => d.countryId)
+      .map((d) => [d.countryId!, d.correct ? 'found' : 'missed']),
+  )
 
   function standingLine(label: string, s: Standing) {
     return (
@@ -90,6 +109,11 @@ export default function ResultPage() {
     <main className="page result" lang={locale}>
       <p className="result-kicker">{copy.kicker}</p>
       <h1 className="result-title">{copy.title(result.playerName)}</h1>
+      {!ranked && (
+        <p className="result-mode">
+          {copy.practice(t.regions[mode.region], t.levels[mode.level])}
+        </p>
+      )}
 
       <div className={`result-record${isRecord ? ' is-new' : ''}`}>
         {isRecord ? (
@@ -143,32 +167,56 @@ export default function ResultPage() {
       </div>
 
       {result.details.length > 0 && (
-        <ol className="result-review">
-          {result.details.map((d, i) => (
-            <li
-              key={`${d.countryName}-${i}`}
-              className={`result-review-item ${d.correct ? 'is-correct' : 'is-wrong'}`}
-            >
-              <div className="result-review-main">
-                <strong>{d.countryName}</strong>
-                <span>
-                  {d.guess == null ? copy.skipped : d.correct ? d.guess : `« ${d.guess} »`}
-                </span>
-              </div>
-              <span className="result-review-pts">{d.correct ? `+${d.points}` : '0'}</span>
-            </li>
-          ))}
-        </ol>
+        <section className="result-journey">
+          <h2 className="result-journey__title">{copy.journey}</h2>
+          {worldMap && (
+            <WorldMap
+              data={worldMap}
+              states={mapStates}
+              highlight={selected}
+              onSelect={(id) => (mapStates[id] ? setSelected(id) : undefined)}
+              label={copy.journey}
+              className="world-map--journey"
+            />
+          )}
+          <ol className="result-review">
+            {result.details.map((d, i) => (
+              <li
+                key={`${d.countryName}-${i}`}
+                className={`result-review-item ${d.correct ? 'is-correct' : 'is-wrong'}${
+                  d.countryId && d.countryId === selected ? ' is-selected' : ''
+                }`}
+                onClick={() => d.countryId && setSelected(d.countryId)}
+              >
+                <div className="result-review-main">
+                  <strong>{d.countryId ? countryName(d.countryId, locale, d.countryName) : d.countryName}</strong>
+                  <span>
+                    {d.guess == null ? copy.skipped : d.correct ? d.guess : `« ${d.guess} »`}
+                  </span>
+                  {d.countryId && COUNTRY_FACTS[d.countryId] && (
+                    <p className="result-review-fact">{COUNTRY_FACTS[d.countryId]![locale]}</p>
+                  )}
+                </div>
+                <span className="result-review-pts">{d.correct ? `+${d.points}` : '0'}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
       )}
 
-      <p className="result-submit">
-        {submitState === 'saving' && copy.saving}
-        {submitState === 'saved' &&
-          (isSupabaseConfigured ? copy.savedRemote : copy.savedLocal)}
-        {submitState === 'error' && copy.saveError(errorMsg)}
-      </p>
+      {ranked && (
+        <p className="result-submit">
+          {submitState === 'saving' && copy.saving}
+          {submitState === 'saved' &&
+            (isSupabaseConfigured ? copy.savedRemote : copy.savedLocal)}
+          {submitState === 'error' && copy.saveError(errorMsg)}
+        </p>
+      )}
 
       <div className="result-actions">
+        <Link className="btn btn-ghost" to="/collection">
+          {copy.collection}
+        </Link>
         <Link className="btn btn-ghost" to="/classement?p=day">
           {copy.leaderboard}
         </Link>

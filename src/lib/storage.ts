@@ -1,3 +1,4 @@
+import type { GameMode } from './modes'
 
 const PLAYER_KEY = 'mappix-player-name'
 
@@ -10,6 +11,7 @@ export function setStoredPlayerName(name: string) {
 }
 
 export type ResultDetail = {
+  countryId?: string
   countryName: string
   guess: string | null
   correct: boolean
@@ -23,6 +25,7 @@ export type GameResult = {
   skipped: number
   bestStreak?: number
   previousBest?: number | null
+  mode?: GameMode
   playerName: string
   playedAt: number
   details: ResultDetail[]
@@ -55,13 +58,18 @@ function readBests(): Record<string, number> {
   }
 }
 
-export function getBestScore(playerName: string): number | null {
-  return readBests()[playerName.trim().toLowerCase()] ?? null
+function bestKey(playerName: string, mode: string) {
+  const name = playerName.trim().toLowerCase()
+  return mode === 'world:all' ? name : `${name}|${mode}`
 }
 
-export function recordBestScore(playerName: string, score: number) {
+export function getBestScore(playerName: string, mode: string): number | null {
+  return readBests()[bestKey(playerName, mode)] ?? null
+}
+
+export function recordBestScore(playerName: string, score: number, mode: string) {
   const bests = readBests()
-  const key = playerName.trim().toLowerCase()
+  const key = bestKey(playerName, mode)
   if (score > (bests[key] ?? -1)) {
     bests[key] = score
     localStorage.setItem(BEST_KEY, JSON.stringify(bests))

@@ -99,7 +99,8 @@ h3 {
 }
 
 button,
-input {
+input,
+select {
   font: inherit;
 }
 
@@ -193,7 +194,8 @@ a {
   color: var(--text);
 }
 
-.field input {
+.field input,
+.field select {
   width: 100%;
   background: var(--card);
   border: 1.5px solid color-mix(in srgb, var(--cocoa) 30%, transparent);
@@ -206,6 +208,19 @@ a {
   transition: border-color 0.15s ease;
 }
 
+.field select {
+  appearance: none;
+  padding-right: 2.2rem;
+  background-image: linear-gradient(45deg, transparent 50%, var(--cocoa) 50%),
+    linear-gradient(135deg, var(--cocoa) 50%, transparent 50%);
+  background-position: calc(100% - 1.1rem) 52%, calc(100% - 0.75rem) 52%;
+  background-size: 0.35rem 0.35rem;
+  background-repeat: no-repeat;
+  background-color: var(--card);
+  cursor: pointer;
+}
+
+.field select:focus,
 .field input:focus {
   border-color: var(--terracotta);
 }

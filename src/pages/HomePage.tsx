@@ -1,9 +1,21 @@
 import { useEffect, useState, type SubmitEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { Flame } from 'lucide-react'
+import { Flame, Globe } from 'lucide-react'
 import { useLocale } from '../lib/LocaleContext'
 import { getStoredPlayerName, setStoredPlayerName } from '../lib/storage'
 import { getDailyRecord, getDayStreak, puzzleNumber, todayKey } from '../lib/daily'
+import { getDiscovered } from '../lib/collection'
+import { COUNTRIES } from '../data/countries'
+import {
+  getLastMode,
+  LEVELS,
+  modeQuery,
+  REGIONS,
+  setLastMode,
+  type GameMode,
+  type LevelChoice,
+  type RegionChoice,
+} from '../lib/modes'
 
 export default function HomePage() {
   const navigate = useNavigate()
@@ -14,6 +26,8 @@ export default function HomePage() {
   const dailyKey = todayKey()
   const dailyDone = getDailyRecord(dailyKey) != null
   const dayStreak = getDayStreak(dailyKey).count
+  const [mode, setMode] = useState<GameMode>(() => getLastMode())
+  const discoveredCount = Object.keys(getDiscovered()).length
 
   useEffect(() => {
     setError('')
@@ -27,7 +41,8 @@ export default function HomePage() {
       return
     }
     setStoredPlayerName(trimmed)
-    navigate('/play')
+    setLastMode(mode)
+    navigate(`/play${modeQuery(mode)}`)
   }
 
   return (
@@ -52,6 +67,37 @@ export default function HomePage() {
             }}
           />
         </div>
+        <div className="home-modes">
+          <div className="field">
+            <label htmlFor="region">{copy.region}</label>
+            <select
+              id="region"
+              value={mode.region}
+              onChange={(e) => setMode({ ...mode, region: e.target.value as RegionChoice })}
+            >
+              {REGIONS.map((r) => (
+                <option key={r} value={r}>
+                  {t.regions[r]}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="field">
+            <label htmlFor="level">{copy.level}</label>
+            <select
+              id="level"
+              value={mode.level}
+              onChange={(e) => setMode({ ...mode, level: e.target.value as LevelChoice })}
+            >
+              {LEVELS.map((l) => (
+                <option key={l} value={l}>
+                  {t.levels[l]}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+        {modeQuery(mode) && <p className="home-mode-note">{copy.practiceNote}</p>}
         {error && <p className="form-error">{error}</p>}
         <button type="submit" className="btn btn-primary home-cta">
           {copy.play}
@@ -63,6 +109,18 @@ export default function HomePage() {
         <span className="home-daily__meta">
           {dailyDone && <span className="home-daily__done">✓ {t.daily.homeDone}</span>}
           {dayStreak > 0 && <span> {<Flame size={18} aria-hidden />} {dayStreak}</span>}
+          <span aria-hidden>→</span>
+        </span>
+      </Link>
+
+      <Link className="home-daily home-collection" to="/collection">
+        <span className="home-daily__title">
+          <Globe size={18} aria-hidden /> {copy.collection}
+        </span>
+        <span className="home-daily__meta">
+          <span>
+            {discoveredCount}/{COUNTRIES.length}
+          </span>
           <span aria-hidden>→</span>
         </span>
       </Link>

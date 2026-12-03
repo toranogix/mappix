@@ -1,18 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Navigate, useNavigate } from 'react-router'
+import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import CountryMap, { MAP_HEIGHT, MAP_WIDTH } from '../components/CountriesMap'
 import GuessInput from '../components/GuessInput'
 import ScoreBoard from '../components/ScoreBoard'
 import Timer from '../components/Timer'
 import AnswerFeedback, { type Feedback } from '../components/AnswerFeedback'
 import SoundToggle from '../components/SoundToggle'
-import { COUNTRIES } from '../data/countries'
 import {getFeatureById, loadCountryFeatures, pickRandomCountryId, mapPath, type CountryFeature} from '../lib/geo'
 import { useLocale } from '../lib/LocaleContext'
 import { comboMultiplier, GAME_DURATION_MS } from '../lib/scoring'
 import { getBestScore, getStoredPlayerName, recordBestScore, saveGameResult } from '../lib/storage'
 import { gradeAnswer, gradeAnswers, type RoundAnswer } from '../lib/tally'
 import { playComboUp, playCorrect, playSkip, playWrong } from '../lib/feedback'
+import { discover } from '../lib/collection'
+import { modeKey, parseMode, poolFor } from '../lib/modes'
+import { loadWorldMap, type WorldMapData } from '../lib/worldMap'
 import {
   DAILY_COUNT,
   dailyCountryIds,
@@ -34,6 +36,9 @@ export default function GamePage({ mode = 'classic' }: Props) {
   const playerName = getStoredPlayerName()
   const isDaily = mode === 'daily'
   const [dailyKey] = useState(() => todayKey())
+  const [params] = useSearchParams()
+  const [gameMode] = useState(() => parseMode(params))
+  const [worldMap, setWorldMap] = useState<WorldMapData | null>(null)
 
   const [features, setFeatures] = useState<CountryFeature[] | null>(null)
   const [loadError, setLoadError] = useState<'empty' | string>('')
@@ -62,7 +67,7 @@ export default function GamePage({ mode = 'classic' }: Props) {
   const dailyQueueRef = useRef<string[]>([])
   const [dailyIndex, setDailyIndex] = useState(0)
 
-  const pool = useMemo(() => COUNTRIES.map((c) => c.id), [])
+  const pool = useMemo(() => poolFor(gameMode), [gameMode])
 
   const finishGame = useCallback(() => {
     if (endedRef.current) return
@@ -102,17 +107,20 @@ export default function GamePage({ mode = 'classic' }: Props) {
       return
     }
 
-    const previousBest = getBestScore(playerName)
-    recordBestScore(playerName, graded.score)
+    const key = modeKey(gameMode)
+    const previousBest = getBestScore(playerName, key)
+    recordBestScore(playerName, graded.score, key)
     saveGameResult({
       playerName,
       previousBest,
+      mode: gameMode,
       score: graded.score,
       countriesFound: graded.countriesFound,
       answered: graded.answered,
       skipped: graded.skipped,
       bestStreak: graded.bestStreak,
       details: graded.details.map((d) => ({
+        countryId: d.countryId,
         countryName: d.countryName,
         guess: d.guess,
         correct: d.correct,
@@ -120,7 +128,7 @@ export default function GamePage({ mode = 'classic' }: Props) {
       })),
     })
     navigate('/result', { replace: true })
-  }, [navigate, playerName, isDaily, dailyKey])
+  }, [navigate, playerName, isDaily, dailyKey, gameMode])
 
   const goNext = useCallback(() => {
     const nextId = isDaily
@@ -154,6 +162,7 @@ export default function GamePage({ mode = 'classic' }: Props) {
 
       const graded = gradeAnswer(answer, streakRef.current)
       const kind = graded.correct ? 'correct' : guessValue ? 'wrong' : 'skip'
+      const isNew = graded.correct && discover(id)
 
       streakRef.current = graded.streak
       setStreak(graded.streak)
@@ -179,7 +188,9 @@ export default function GamePage({ mode = 'classic' }: Props) {
         points: graded.points,
         multiplier: graded.multiplier,
         fast: graded.fast,
+        countryId: id,
         countryName: graded.countryName,
+        isNew,
       })
       if (kind !== 'skip') {
         window.clearTimeout(flashTimerRef.current)
@@ -194,6 +205,7 @@ export default function GamePage({ mode = 'classic' }: Props) {
 
   useEffect(() => {
     document.body.classList.add('is-playing')
+    loadWorldMap().then(setWorldMap, () => undefined)
     return () => document.body.classList.remove('is-playing')
   }, [])
 
@@ -294,7 +306,7 @@ export default function GamePage({ mode = 'classic' }: Props) {
         <div className="game-stage">
           <div className="map-stage">
             <CountryMap path={path} flash={flash} animateKey={currentId ?? 'x'} />
-            <AnswerFeedback feedback={feedback} />
+            <AnswerFeedback feedback={feedback} worldMap={worldMap} />
           </div>
           <GuessInput
             value={guess}

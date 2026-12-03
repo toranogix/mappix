@@ -15,6 +15,7 @@ export type CountryFeature = Feature<Geometry, CountryProps> & {
 const NAME_TO_ISO2: Record<string, string> = {
   France: 'FR',
   Norway: 'NO',
+  Taiwan: 'TW',
 }
 
 let cachedFeatures: CountryFeature[] | null = null
