@@ -10,7 +10,7 @@ import { COUNTRIES } from '../data/countries'
 import {getFeatureById, loadCountryFeatures, pickRandomCountryId, mapPath, type CountryFeature} from '../lib/geo'
 import { useLocale } from '../lib/LocaleContext'
 import { comboMultiplier, GAME_DURATION_MS } from '../lib/scoring'
-import { getStoredPlayerName, saveGameResult } from '../lib/storage'
+import { getBestScore, getStoredPlayerName, recordBestScore, saveGameResult } from '../lib/storage'
 import { gradeAnswer, gradeAnswers, type RoundAnswer } from '../lib/tally'
 import { playComboUp, playCorrect, playSkip, playWrong } from '../lib/feedback'
 import {
@@ -102,8 +102,11 @@ export default function GamePage({ mode = 'classic' }: Props) {
       return
     }
 
+    const previousBest = getBestScore(playerName)
+    recordBestScore(playerName, graded.score)
     saveGameResult({
       playerName,
+      previousBest,
       score: graded.score,
       countriesFound: graded.countriesFound,
       answered: graded.answered,
@@ -188,6 +191,11 @@ export default function GamePage({ mode = 'classic' }: Props) {
     },
     [goNext],
   )
+
+  useEffect(() => {
+    document.body.classList.add('is-playing')
+    return () => document.body.classList.remove('is-playing')
+  }, [])
 
   useEffect(() => {
     let cancelled = false

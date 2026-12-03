@@ -63,6 +63,7 @@ body {
     radial-gradient(ellipse 70% 50% at 90% 80%, color-mix(in srgb, var(--terracotta) 28%, transparent), transparent 50%),
     linear-gradient(165deg, #d2cbbf 0%, var(--sand) 40%, #b7aea0 100%);
   background-attachment: fixed;
+  isolation: isolate;
   color: var(--text);
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
@@ -72,6 +73,22 @@ body {
   body {
     background-attachment: scroll;
   }
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: url('/assets/world-doodle.svg') center / cover no-repeat;
+  pointer-events: none;
+}
+
+body.is-playing::before {
+  background:
+    radial-gradient(circle, color-mix(in srgb, var(--cocoa) 32%, transparent) 1px, transparent 1.5px) 0 0 / 24px 24px,
+    repeating-linear-gradient(90deg, transparent 0 119px, color-mix(in srgb, var(--cocoa) 10%, transparent) 119px 120px),
+    repeating-linear-gradient(0deg, transparent 0 119px, color-mix(in srgb, var(--cocoa) 10%, transparent) 119px 120px);
 }
 
 h1,

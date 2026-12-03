@@ -14,6 +14,12 @@ export function setStoredLocale(locale: Locale) {
   )
 }
 
+function ordinal(n: number): string {
+  const tens = n % 100
+  if (tens >= 11 && tens <= 13) return `${n}th`
+  return `${n}${['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`
+}
+
 export const messages = {
   fr: {
     langLabel: 'Langue',
@@ -57,8 +63,18 @@ export const messages = {
       saveError: (msg: string) => `Échec de l’enregistrement : ${msg}`,
       unknownError: 'Erreur inconnue',
       replay: 'Rejouer',
+      replayHint: 'ou appuie sur Entrée',
       leaderboard: 'Classement',
       home: 'Accueil',
+      newRecord: 'Nouveau record !',
+      beatBy: (n: number) => `+${n} pts sur ton ancien record`,
+      tiedRecord: 'Record égalé !',
+      fromRecord: (n: number, best: number) => `À ${n} pts de ton record (${best})`,
+      today: 'Aujourd’hui',
+      overall: 'Général',
+      rank: (n: number) => (n === 1 ? '1er' : `${n}e`),
+      gap: (n: number, rank: number) => `à ${n} pts du ${rank === 1 ? '1er' : `${rank}e`}`,
+      top: 'Tu es en tête 👑',
     },
     daily: {
       kicker: (n: number) => `Défi du jour #${n}`,
@@ -97,6 +113,9 @@ export const messages = {
       empty: 'Aucun score pour l’instant. Sois le premier à jouer !',
       countries: (n: number) => `${n} pays`,
       play: 'Jouer',
+      periods: { day: 'Aujourd’hui', week: 'Semaine', all: 'Général' },
+      periodsLabel: 'Période du classement',
+      emptyPeriod: 'Personne n’a encore joué sur cette période. La première place est à prendre !',
     },
   },
   en: {
@@ -140,8 +159,18 @@ export const messages = {
       saveError: (msg: string) => `Could not save score: ${msg}`,
       unknownError: 'Unknown error',
       replay: 'Play again',
+      replayHint: 'or press Enter',
       leaderboard: 'Leaderboard',
       home: 'Home',
+      newRecord: 'New personal best!',
+      beatBy: (n: number) => `+${n} pts over your previous best`,
+      tiedRecord: 'Personal best tied!',
+      fromRecord: (n: number, best: number) => `${n} pts away from your best (${best})`,
+      today: 'Today',
+      overall: 'All time',
+      rank: (n: number) => ordinal(n),
+      gap: (n: number, rank: number) => `${n} pts behind ${ordinal(rank)}`,
+      top: 'You’re on top 👑',
     },
     daily: {
       kicker: (n: number) => `Daily challenge #${n}`,
@@ -180,6 +209,9 @@ export const messages = {
       empty: 'No scores yet. Be the first to play!',
       countries: (n: number) => `${n} countries`,
       play: 'Play',
+      periods: { day: 'Today', week: 'This week', all: 'All time' },
+      periodsLabel: 'Leaderboard period',
+      emptyPeriod: 'Nobody has played in this period yet. First place is up for grabs!',
     },
   },
 } as const

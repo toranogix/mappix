@@ -22,6 +22,7 @@ export type GameResult = {
   answered: number
   skipped: number
   bestStreak?: number
+  previousBest?: number | null
   playerName: string
   playedAt: number
   details: ResultDetail[]
@@ -41,5 +42,28 @@ export function loadGameResult(): GameResult | null {
     return JSON.parse(raw) as GameResult
   } catch {
     return null
+  }
+}
+
+const BEST_KEY = 'mappix-best-scores'
+
+function readBests(): Record<string, number> {
+  try {
+    return JSON.parse(localStorage.getItem(BEST_KEY) ?? '{}') as Record<string, number>
+  } catch {
+    return {}
+  }
+}
+
+export function getBestScore(playerName: string): number | null {
+  return readBests()[playerName.trim().toLowerCase()] ?? null
+}
+
+export function recordBestScore(playerName: string, score: number) {
+  const bests = readBests()
+  const key = playerName.trim().toLowerCase()
+  if (score > (bests[key] ?? -1)) {
+    bests[key] = score
+    localStorage.setItem(BEST_KEY, JSON.stringify(bests))
   }
 }

@@ -1,14 +1,23 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { useLocale } from '../lib/LocaleContext'
-import { fetchLeaderboard, isSupabaseConfigured, type ScoreRow } from '../lib/supabase'
+import { fetchLeaderboard, isSupabaseConfigured, type Period, type ScoreRow } from '../lib/supabase'
+
+const PERIODS: Period[] = ['day', 'week', 'all']
+
+function parsePeriod(value: string | null): Period {
+  return PERIODS.includes(value as Period) ? (value as Period) : 'week'
+}
 
 export default function LeaderBoardPage() {
   const { locale, t } = useLocale()
   const copy = t.leaderboard
-  const [rows, setRows] = useState<ScoreRow[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const [params, setParams] = useSearchParams()
+  const period = parsePeriod(params.get('p'))
+  const [data, setData] = useState<{ period: Period; rows: ScoreRow[]; error: string } | null>(null)
+  const loading = data?.period !== period
+  const rows = loading ? [] : data.rows
+  const error = loading ? '' : data.error
 
   function formatDate(iso: string) {
     try {
@@ -23,20 +32,17 @@ export default function LeaderBoardPage() {
 
   useEffect(() => {
     let cancelled = false
-    fetchLeaderboard(25)
-      .then((data) => {
-        if (!cancelled) setRows(data)
+    fetchLeaderboard(25, period)
+      .then((list) => {
+        if (!cancelled) setData({ period, rows: list, error: '' })
       })
       .catch((err: Error) => {
-        if (!cancelled) setError(err.message)
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
+        if (!cancelled) setData({ period, rows: [], error: err.message })
       })
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [period])
 
   return (
     <main className="page leaderboard" lang={locale}>
@@ -50,13 +56,28 @@ export default function LeaderBoardPage() {
         </Link>
       </header>
 
+      <div className="leaderboard-tabs" role="tablist" aria-label={copy.periodsLabel}>
+        {PERIODS.map((p) => (
+          <button
+            key={p}
+            type="button"
+            role="tab"
+            aria-selected={p === period}
+            className={`leaderboard-tab${p === period ? ' is-active' : ''}`}
+            onClick={() => setParams({ p }, { replace: true })}
+          >
+            {copy.periods[p]}
+          </button>
+        ))}
+      </div>
+
       {!isSupabaseConfigured && <p className="leaderboard-note">{copy.localNote}</p>}
 
       {loading && <p className="game-loading">{copy.loading}</p>}
       {error && <p className="form-error">{error}</p>}
 
       {!loading && !error && rows.length === 0 && (
-        <p className="leaderboard-empty">{copy.empty}</p>
+        <p className="leaderboard-empty">{period === 'all' ? copy.empty : copy.emptyPeriod}</p>
       )}
 
       {rows.length > 0 && (
