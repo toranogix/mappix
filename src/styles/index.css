@@ -1,23 +1,40 @@
 :root {
-  --ink: #0d0d0d;
-  --ink-mid: #462809b1;
-  --ink-soft: #0d0d0d;
-  --surface: #cccccc;
-  --bg: #f2f2f2;
-  --bg-secondary: #0d0d0d;
-  --primary: #0d0d0d;
-  --accent: #0d0d0d;
-  --text: #0d0d0d;
-  --text-muted: #0d0d0d;
-  --danger: #b3291a;
-  --border: rgba(46, 28, 9, 0.18);
-  --border-strong: rgba(46, 28, 9, 0.35);
+  --sand: #c3bbae;
+  --clay: #a5978c;
+  --cocoa: #382e2b;
+  --terracotta: #ffffff;
+  --burgundy: #000000;
+
+  --ink: var(--cocoa);
+  --ink-mid: color-mix(in srgb, var(--cocoa) 72%, var(--sand));
+  --ink-soft: color-mix(in srgb, var(--cocoa) 55%, var(--sand));
+  --surface: var(--clay);
+  --bg: var(--sand);
+  --bg-secondary: var(--cocoa);
+  --primary: var(--burgundy);
+  --accent: var(--burgundy);
+  --deep: var(--burgundy);
+  --text: var(--cocoa);
+  --text-muted: color-mix(in srgb, var(--cocoa) 72%, var(--sand));
+  --card: color-mix(in srgb, var(--sand) 70%, white);
+  --danger: #8f2416;
+  --border: color-mix(in srgb, var(--cocoa) 18%, transparent);
+  --border-strong: color-mix(in srgb, var(--cocoa) 45%, transparent);
   --font-display: "Serge Sans", Georgia, serif;
   --font-body: "Source Sans 3", system-ui, sans-serif;
-  --radius: 12px;
-  --shadow: 0 12px 40px rgba(46, 28, 9, 0.18);
-  --page-pad-x: clamp(1rem, 4vw, 1.5rem);
+  --radius: 2px;
+  --shadow: 0 24px 60px color-mix(in srgb, var(--cocoa) 30%, transparent);
+  --page-pad-x: clamp(0.85rem, 3.5vw, 1.5rem);
   --touch: 2.75rem;
+
+  color: var(--text);
+  background: var(--bg);
+  font-family: var(--font-body);
+  line-height: 1.5;
+  font-weight: 400;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
 }
 
 *,
@@ -42,12 +59,26 @@ body {
   margin: 0;
   font-family: var(--font-body);
   background:
-    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(41, 29, 5, 0.387), transparent 25%),
-    linear-gradient(to bottom, rgba(41, 29, 5, 0.387), transparent 55%),
-    var(--bg);
+    radial-gradient(ellipse 90% 60% at 15% 10%, color-mix(in srgb, var(--clay) 55%, transparent), transparent 55%),
+    radial-gradient(ellipse 70% 50% at 90% 80%, color-mix(in srgb, var(--terracotta) 28%, transparent), transparent 50%),
+    linear-gradient(165deg, #d2cbbf 0%, var(--sand) 40%, #b7aea0 100%);
+  background-attachment: fixed;
   color: var(--text);
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
+}
+
+@media (max-width: 720px) {
+  body {
+    background-attachment: scroll;
+  }
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 700;
 }
 
 button,
@@ -56,12 +87,8 @@ input {
 }
 
 a {
-  color: var(--accent);
+  color: inherit;
   text-decoration: none;
-}
-
-a:hover {
-  text-decoration: underline;
 }
 
 .app-shell {
@@ -90,45 +117,50 @@ a:hover {
   justify-content: center;
   gap: 0.5rem;
   border: none;
-  border-radius: 999px;
-  padding: 0.85rem 1.6rem;
+  border-radius: 2px;
+  padding: 0.85rem 1.4rem;
   min-height: var(--touch);
-  font-weight: 600;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
   cursor: pointer;
   touch-action: manipulation;
-  transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+  transition: transform 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+}
+
+.btn:hover {
+  transform: translateY(-1px);
 }
 
 .btn:active {
-  transform: scale(0.98);
+  transform: translateY(0);
 }
 
 .btn-primary {
-  background: var(--primary);
-  color: var(--bg);
-  box-shadow: 0 0 0 0 rgba(89, 89, 89, 0.25);
+  background: var(--deep);
+  color: var(--sand);
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--deep) 28%, transparent);
 }
 
 .btn-primary:hover {
-  background: var(--accent);
-  box-shadow: 0 8px 24px rgba(89, 89, 89, 0.28);
+  background: color-mix(in srgb, var(--deep) 88%, black);
 }
 
 .btn-primary:disabled {
-  opacity: 0.45;
+  opacity: 0.5;
   cursor: not-allowed;
+  transform: none;
   box-shadow: none;
 }
 
 .btn-ghost {
   background: transparent;
-  color: var(--text);
-  border: 1px solid var(--border);
+  color: var(--cocoa);
+  border: 1.5px solid var(--border-strong);
 }
 
 .btn-ghost:hover {
-  border-color: var(--primary);
-  color: var(--primary);
+  background: color-mix(in srgb, var(--clay) 40%, transparent);
 }
 
 .field {
@@ -139,27 +171,26 @@ a:hover {
 }
 
 .field label {
-  font-size: 0.85rem;
-  color: var(--text-muted);
-  letter-spacing: 0.02em;
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--text);
 }
 
 .field input {
   width: 100%;
-  background: #ffffff;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  color: var(--text);
-  padding: 0.9rem 1rem;
+  background: var(--card);
+  border: 1.5px solid color-mix(in srgb, var(--cocoa) 30%, transparent);
+  border-radius: 2px;
+  color: var(--cocoa);
+  padding: 0.75rem 0.9rem;
   min-height: var(--touch);
   font-size: 1rem;
   outline: none;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: border-color 0.15s ease;
 }
 
 .field input:focus {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(89, 89, 89, 0.15);
+  border-color: var(--terracotta);
 }
 
 .field input::placeholder {
@@ -173,6 +204,7 @@ a:hover {
   }
 
   .btn {
-    padding-inline: 1.2rem;
+    padding: 0.75rem 1.15rem;
+    font-size: 0.95rem;
   }
 }

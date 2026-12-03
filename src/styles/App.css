@@ -14,9 +14,32 @@
   inset: 20% auto auto -10%;
   width: min(480px, 80vw);
   height: min(480px, 80vw);
-  background: radial-gradient(circle, rgba(165, 165, 165, 0.35), transparent 70%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--terracotta) 35%, transparent), transparent 70%);
   pointer-events: none;
   z-index: 0;
+  animation: atmosphere-drift 18s ease-in-out infinite alternate;
+}
+
+@keyframes atmosphere-drift {
+  from {
+    transform: scale(1) translateY(0);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1.04) translateY(-12px);
+    opacity: 1;
+  }
+}
+
+@keyframes piece-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 .home > *:not(.home-glow) {
@@ -41,9 +64,9 @@
   min-width: 3.25rem;
   min-height: var(--touch);
   padding: 0.55rem 0.9rem;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: rgba(242, 242, 242, 0.85);
+  border-radius: 2px;
+  border: 1.5px solid var(--border-strong);
+  background: color-mix(in srgb, var(--sand) 70%, transparent);
   color: var(--text-muted);
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -59,36 +82,39 @@
 }
 
 .lang-switch-btn.is-active {
-  background: var(--primary);
-  border-color: var(--primary);
-  color: var(--bg);
+  background: var(--deep);
+  border-color: var(--deep);
+  color: var(--sand);
 }
 
 .home-kicker {
   margin: 0 0 0.75rem;
-  font-size: 0.85rem;
-  letter-spacing: 0.12em;
-  color: var(--primary);
-  font-weight: 700;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
 }
 
 .home-brand {
   margin: 0;
   font-family: var(--font-display);
-  font-weight: 800;
-  font-size: clamp(2.75rem, 14vw, 6.5rem);
+  font-weight: 700;
+  font-size: clamp(3.2rem, 10vw, 5.8rem);
   line-height: 0.95;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.03em;
+  color: var(--deep);
   overflow-wrap: anywhere;
+  animation: piece-in 0.7s ease both;
 }
 
 .home-tagline {
   margin: 1.25rem 0 2.25rem;
-  max-width: 28rem;
-  font-size: clamp(1rem, 2.6vw, 1.15rem);
-  font-weight: 450;
-  line-height: 1.45;
+  max-width: 36ch;
+  font-size: 1.08rem;
+  line-height: 1.5;
   color: var(--text-muted);
+  animation: piece-in 0.7s ease 0.08s both;
 }
 
 .home-form {
@@ -96,6 +122,7 @@
   flex-direction: column;
   gap: 1rem;
   width: min(360px, 100%);
+  animation: piece-in 0.7s ease 0.16s both;
 }
 
 .home-cta {
@@ -107,10 +134,13 @@
   margin-top: 2rem;
   color: var(--text-muted);
   font-size: 0.95rem;
+  font-weight: 600;
+  transition: color 0.2s ease;
+  animation: piece-in 0.7s ease 0.24s both;
 }
 
 .home-leaderboard:hover {
-  color: var(--primary);
+  color: var(--deep);
 }
 
 .form-error {
@@ -221,7 +251,7 @@
 }
 
 .scoreboard-item {
-  background: #ffffff;
+  background: color-mix(in srgb, var(--sand) 70%, white);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 0.55rem 0.9rem;
@@ -248,9 +278,13 @@
   width: 100%;
   max-width: min(480px, 100%);
   margin: 0 auto;
-  background: linear-gradient(160deg, #cccccc, #a5a5a5);
+  background: linear-gradient(
+    165deg,
+    color-mix(in srgb, var(--sand) 92%, white),
+    color-mix(in srgb, var(--clay) 35%, var(--sand))
+  );
   border: 1px solid var(--border);
-  border-radius: 20px;
+  border-radius: 4px;
   padding: 1rem;
   box-shadow: var(--shadow);
   transition: box-shadow 0.25s ease, border-color 0.25s ease;
@@ -258,12 +292,12 @@
 
 .map-wrap.map--success {
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(89, 89, 89, 0.2), var(--shadow);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--deep) 20%, transparent), var(--shadow);
 }
 
 .map-wrap.map--error {
   border-color: var(--danger);
-  box-shadow: 0 0 0 3px rgba(232, 93, 76, 0.2), var(--shadow);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 25%, transparent), var(--shadow);
   animation: shake 0.35s ease;
 }
 
@@ -300,10 +334,10 @@
 }
 
 .map-path {
-  fill: var(--primary);
-  stroke: #f2f2f2;
+  fill: var(--cocoa);
+  stroke: var(--sand);
   stroke-width: 1.2;
-  filter: drop-shadow(0 8px 20px rgba(89, 89, 89, 0.28));
+  filter: drop-shadow(0 8px 20px color-mix(in srgb, var(--cocoa) 30%, transparent));
 }
 
 .guess-form {
@@ -358,7 +392,7 @@
 
 .result-kicker {
   margin: 0 0 0.5rem;
-  color: var(--primary);
+  color: var(--text-muted);
   text-transform: uppercase;
   letter-spacing: 0.1em;
   font-size: 0.8rem;
@@ -367,6 +401,7 @@
 
 .result-title {
   margin: 0 0 1.75rem;
+  color: var(--deep);
   font-family: var(--font-display);
   font-size: clamp(1.5rem, 6vw, 2.6rem);
   font-weight: 700;
@@ -383,7 +418,7 @@
 }
 
 .result-stat {
-  background: #ffffff;
+  background: color-mix(in srgb, var(--sand) 70%, white);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 1rem 1.4rem;
@@ -429,7 +464,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  background: #ffffff;
+  background: color-mix(in srgb, var(--sand) 70%, white);
   border-radius: var(--radius);
   padding: 0.7rem 1rem;
   border: 1px solid var(--border);
@@ -440,7 +475,7 @@
 }
 
 .result-review-item.is-wrong {
-  border-color: rgba(232, 93, 76, 0.25);
+  border-color: color-mix(in srgb, var(--danger) 35%, transparent);
 }
 
 .result-review-main {
@@ -503,9 +538,9 @@
 .leaderboard-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(1.75rem, 8vw, 3rem);
-  font-weight: 800;
-  letter-spacing: -0.03em;
+  font-size: clamp(2rem, 5vw, 2.8rem);
+  font-weight: 700;
+  color: var(--deep);
   overflow-wrap: anywhere;
 }
 
@@ -529,14 +564,22 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 1rem;
   align-items: center;
-  background: #ffffff;
+  background: color-mix(in srgb, var(--sand) 70%, white);
   border-radius: var(--radius);
   padding: 0.9rem 1.1rem;
   border: 1px solid var(--border);
 }
 
+.leaderboard-row {
+  transition: background 0.15s ease;
+}
+
+.leaderboard-row:hover {
+  background: color-mix(in srgb, var(--clay) 28%, transparent);
+}
+
 .leaderboard-row:nth-child(1) {
-  border-color: var(--primary);
+  border-color: var(--deep);
 }
 
 .leaderboard-rank {
@@ -629,7 +672,6 @@
 
   .map-wrap {
     padding: 0.7rem;
-    border-radius: 16px;
   }
 
   .result-stat {
