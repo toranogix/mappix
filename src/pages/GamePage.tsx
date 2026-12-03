@@ -4,24 +4,47 @@ import CountryMap, { MAP_HEIGHT, MAP_WIDTH } from '../components/CountriesMap'
 import GuessInput from '../components/GuessInput'
 import ScoreBoard from '../components/ScoreBoard'
 import Timer from '../components/Timer'
+import AnswerFeedback, { type Feedback } from '../components/AnswerFeedback'
+import SoundToggle from '../components/SoundToggle'
 import { COUNTRIES } from '../data/countries'
 import {getFeatureById, loadCountryFeatures, pickRandomCountryId, mapPath, type CountryFeature} from '../lib/geo'
 import { useLocale } from '../lib/LocaleContext'
-import { GAME_DURATION_MS } from '../lib/scoring'
+import { comboMultiplier, GAME_DURATION_MS } from '../lib/scoring'
 import { getStoredPlayerName, saveGameResult } from '../lib/storage'
-import { gradeAnswers, type RoundAnswer } from '../lib/tally'
+import { gradeAnswer, gradeAnswers, type RoundAnswer } from '../lib/tally'
+import { playComboUp, playCorrect, playSkip, playWrong } from '../lib/feedback'
+import {
+  DAILY_COUNT,
+  dailyCountryIds,
+  getDailyRecord,
+  markDayPlayed,
+  puzzleNumber,
+  saveDailyRecord,
+  todayKey,
+  type DailySquare,
+} from '../lib/daily'
 
-export default function GamePage() {
+type Props = {
+  mode?: 'classic' | 'daily'
+}
+
+export default function GamePage({ mode = 'classic' }: Props) {
   const navigate = useNavigate()
   const { locale, t } = useLocale()
   const playerName = getStoredPlayerName()
+  const isDaily = mode === 'daily'
+  const [dailyKey] = useState(() => todayKey())
 
   const [features, setFeatures] = useState<CountryFeature[] | null>(null)
   const [loadError, setLoadError] = useState<'empty' | string>('')
   const [currentId, setCurrentId] = useState<string | null>(null)
   const [guess, setGuess] = useState('')
-  const [answered, setAnswered] = useState(0)
-  const [skipped, setSkipped] = useState(0)
+  const [score, setScore] = useState(0)
+  const [found, setFound] = useState(0)
+  const [streak, setStreak] = useState(0)
+  const [multiplier, setMultiplier] = useState(1)
+  const [feedback, setFeedback] = useState<Feedback | null>(null)
+  const [flash, setFlash] = useState<'success' | 'error' | null>(null)
   const [remainingMs, setRemainingMs] = useState(GAME_DURATION_MS)
   const [started, setStarted] = useState(false)
 
@@ -31,8 +54,13 @@ export default function GamePage() {
   const usedRef = useRef<Set<string>>(new Set())
   const answersRef = useRef<RoundAnswer[]>([])
   const guessRef = useRef('')
-  const answeredRef = useRef(0)
-  const skippedRef = useRef(0)
+  const streakRef = useRef(0)
+  const scoreRef = useRef(0)
+  const foundRef = useRef(0)
+  const feedbackIdRef = useRef(0)
+  const flashTimerRef = useRef<number | undefined>(undefined)
+  const dailyQueueRef = useRef<string[]>([])
+  const [dailyIndex, setDailyIndex] = useState(0)
 
   const pool = useMemo(() => COUNTRIES.map((c) => c.id), [])
 
@@ -54,12 +82,33 @@ export default function GamePage() {
     }
 
     const graded = gradeAnswers(answersRef.current)
+
+    if (isDaily) {
+      const squares: DailySquare[] = dailyQueueRef.current.map((countryId) => {
+        const d = graded.details.find((x) => x.countryId === countryId)
+        if (!d || d.guess == null) return 'skip'
+        return d.correct ? 'hit' : 'miss'
+      })
+      saveDailyRecord({
+        date: dailyKey,
+        number: puzzleNumber(dailyKey),
+        score: graded.score,
+        found: graded.countriesFound,
+        bestStreak: graded.bestStreak,
+        squares,
+        finished: true,
+      })
+      navigate('/daily', { replace: true })
+      return
+    }
+
     saveGameResult({
       playerName,
       score: graded.score,
       countriesFound: graded.countriesFound,
       answered: graded.answered,
       skipped: graded.skipped,
+      bestStreak: graded.bestStreak,
       details: graded.details.map((d) => ({
         countryName: d.countryName,
         guess: d.guess,
@@ -68,21 +117,24 @@ export default function GamePage() {
       })),
     })
     navigate('/result', { replace: true })
-  }, [navigate, playerName])
+  }, [navigate, playerName, isDaily, dailyKey])
 
   const goNext = useCallback(() => {
-    const nextId = pickRandomCountryId(pool, usedRef.current)
+    const nextId = isDaily
+      ? (dailyQueueRef.current[usedRef.current.size] ?? null)
+      : pickRandomCountryId(pool, usedRef.current)
     if (!nextId) {
       finishGame()
       return
     }
     usedRef.current.add(nextId)
+    setDailyIndex(usedRef.current.size - 1)
     currentIdRef.current = nextId
     setCurrentId(nextId)
     setGuess('')
     guessRef.current = ''
     roundStartedAt.current = performance.now()
-  }, [pool, finishGame])
+  }, [pool, finishGame, isDaily])
 
   const recordAndAdvance = useCallback(
     (guessValue: string | null) => {
@@ -90,18 +142,46 @@ export default function GamePage() {
       const id = currentIdRef.current
       if (!id) return
 
-      answersRef.current.push({
+      const answer: RoundAnswer = {
         countryId: id,
         guess: guessValue,
         elapsedMs: performance.now() - roundStartedAt.current,
-      })
+      }
+      answersRef.current.push(answer)
 
-      if (guessValue) {
-        answeredRef.current += 1
-        setAnswered(answeredRef.current)
+      const graded = gradeAnswer(answer, streakRef.current)
+      const kind = graded.correct ? 'correct' : guessValue ? 'wrong' : 'skip'
+
+      streakRef.current = graded.streak
+      setStreak(graded.streak)
+      setMultiplier(graded.multiplier)
+
+      if (graded.correct) {
+        scoreRef.current += graded.points
+        foundRef.current += 1
+        setScore(scoreRef.current)
+        setFound(foundRef.current)
+        if (comboMultiplier(graded.streak) > comboMultiplier(graded.streak - 1)) playComboUp()
+        else playCorrect(graded.streak)
+      } else if (kind === 'wrong') {
+        playWrong()
       } else {
-        skippedRef.current += 1
-        setSkipped(skippedRef.current)
+        playSkip()
+      }
+
+      feedbackIdRef.current += 1
+      setFeedback({
+        id: feedbackIdRef.current,
+        kind,
+        points: graded.points,
+        multiplier: graded.multiplier,
+        fast: graded.fast,
+        countryName: graded.countryName,
+      })
+      if (kind !== 'skip') {
+        window.clearTimeout(flashTimerRef.current)
+        setFlash(kind === 'correct' ? 'success' : 'error')
+        flashTimerRef.current = window.setTimeout(() => setFlash(null), 450)
       }
 
       goNext()
@@ -115,7 +195,31 @@ export default function GamePage() {
       .then((list) => {
         if (cancelled) return
         setFeatures(list)
-        const first = pickRandomCountryId(pool, new Set())
+
+        if (isDaily && dailyQueueRef.current.length === 0) {
+          if (getDailyRecord(dailyKey)) {
+            navigate('/daily', { replace: true })
+            return
+          }
+          dailyQueueRef.current = dailyCountryIds(
+            dailyKey,
+            list.map((f) => f.id),
+          )
+          saveDailyRecord({
+            date: dailyKey,
+            number: puzzleNumber(dailyKey),
+            score: 0,
+            found: 0,
+            bestStreak: 0,
+            squares: dailyQueueRef.current.map(() => 'skip'),
+            finished: false,
+          })
+          markDayPlayed(dailyKey)
+        }
+
+        const first = isDaily
+          ? (dailyQueueRef.current[0] ?? null)
+          : pickRandomCountryId(pool, new Set())
         if (!first || !getFeatureById(list, first)) {
           setLoadError('empty')
           return
@@ -132,7 +236,7 @@ export default function GamePage() {
     return () => {
       cancelled = true
     }
-  }, [pool])
+  }, [pool, isDaily, dailyKey, navigate])
 
   useEffect(() => {
     if (!started || endedRef.current) return
@@ -150,7 +254,7 @@ export default function GamePage() {
     return () => window.clearInterval(id)
   }, [started, finishGame])
 
-  if (!playerName) {
+  if (!isDaily && !playerName) {
     return <Navigate to="/" replace />
   }
 
@@ -160,9 +264,18 @@ export default function GamePage() {
   return (
     <main className="page game" lang={locale}>
       <header className="game-header">
-        <Timer remainingMs={remainingMs} totalMs={GAME_DURATION_MS} />
-        <ScoreBoard answered={answered} skipped={skipped} />
+        <div className="game-header-top">
+          <Timer remainingMs={remainingMs} totalMs={GAME_DURATION_MS} />
+          <SoundToggle />
+        </div>
+        <ScoreBoard score={score} found={found} streak={streak} multiplier={multiplier} />
       </header>
+
+      {isDaily && (
+        <p className="game-daily-progress">
+          {t.daily.progress(puzzleNumber(dailyKey), Math.min(dailyIndex + 1, DAILY_COUNT), DAILY_COUNT)}
+        </p>
+      )}
 
       {loadError === 'empty' && <p className="form-error">{t.game.noCountries}</p>}
       {loadError && loadError !== 'empty' && <p className="form-error">{loadError}</p>}
@@ -171,7 +284,10 @@ export default function GamePage() {
 
       {features && path && (
         <div className="game-stage">
-          <CountryMap path={path} flash={null} animateKey={currentId ?? 'x'} />
+          <div className="map-stage">
+            <CountryMap path={path} flash={flash} animateKey={currentId ?? 'x'} />
+            <AnswerFeedback feedback={feedback} />
+          </div>
           <GuessInput
             value={guess}
             onChange={(v) => {

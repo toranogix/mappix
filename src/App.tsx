@@ -5,6 +5,7 @@ import HomePage from './pages/HomePage'
 import GamePage from './pages/GamePage'
 import ResultPage from './pages/ResultPage'
 import LeaderBoardPage from './pages/LeaderBoardPage'
+import DailyPage from './pages/DailyPage'
 
 export default function App() {
   return (
@@ -15,6 +16,8 @@ export default function App() {
           <Route path="/" element={<HomePage />} />
           <Route path="/play" element={<GamePage />} />
           <Route path="/result" element={<ResultPage />} />
+          <Route path="/daily" element={<DailyPage />} />
+          <Route path="/daily/play" element={<GamePage mode="daily" />} />
           <Route path="/classement" element={<LeaderBoardPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

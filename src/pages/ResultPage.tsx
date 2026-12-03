@@ -75,6 +75,10 @@ export default function ResultPage() {
             {result.answered}/{result.skipped}
           </span>
         </div>
+        <div className="result-stat">
+          <span className="result-stat-label">{copy.bestStreak}</span>
+          <span className="result-stat-value">{result.bestStreak ?? 0}</span>
+        </div>
       </div>
 
       {result.details.length > 0 && (

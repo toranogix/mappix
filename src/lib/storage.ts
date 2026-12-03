@@ -1,4 +1,3 @@
-// Store results
 
 const PLAYER_KEY = 'mappix-player-name'
 
@@ -22,6 +21,7 @@ export type GameResult = {
   countriesFound: number
   answered: number
   skipped: number
+  bestStreak?: number
   playerName: string
   playedAt: number
   details: ResultDetail[]

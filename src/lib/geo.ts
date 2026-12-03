@@ -37,7 +37,7 @@ function resolveIso2(props: CountryProps | null | undefined): string | null {
 export async function loadCountryFeatures(): Promise<CountryFeature[]> {
   if (cachedFeatures) return cachedFeatures
 
-  const res = await fetch('countries/countries.geojson')
+  const res = await fetch(`${import.meta.env.BASE_URL}countries/countries.geojson`)
   if (!res.ok) throw new Error('Impossible de charger les contours des pays')
 
   const collection = (await res.json()) as FeatureCollection<Geometry, CountryProps>

@@ -51,7 +51,6 @@ export default function GuessInput({ value, onChange, onSubmit, onSkip, disabled
           </button>
         </div>
       </form>
-      <p className="guess-hint">{t.game.hint}</p>
     </div>
   )
 }

@@ -12,6 +12,22 @@ export type GradedAnswer = RoundAnswer & {
   countryName: string
   correct: boolean
   points: number
+  multiplier: number
+  fast: boolean
+  streak: number
+}
+
+export function gradeAnswer(a: RoundAnswer, streakBefore: number): GradedAnswer {
+  const meta = COUNTRY_BY_ID.get(a.countryId)
+  const countryName = meta?.name ?? a.countryId
+  const correct =
+    a.guess != null && meta != null && matchesCountry(a.guess, meta.name, meta.aliases)
+  if (!correct) {
+    return { ...a, countryName, correct, points: 0, multiplier: 1, fast: false, streak: 0 }
+  }
+  const streak = streakBefore + 1
+  const { points, multiplier, fast } = scoreForAnswer(a.elapsedMs, streak)
+  return { ...a, countryName, correct, points, multiplier, fast, streak }
 }
 
 export function gradeAnswers(answers: RoundAnswer[]): {
@@ -19,17 +35,14 @@ export function gradeAnswers(answers: RoundAnswer[]): {
   countriesFound: number
   answered: number
   skipped: number
+  bestStreak: number
   details: GradedAnswer[]
 } {
-  const details: GradedAnswer[] = answers.map((a) => {
-    const meta = COUNTRY_BY_ID.get(a.countryId)
-    const countryName = meta?.name ?? a.countryId
-    const correct =
-      a.guess != null &&
-      meta != null &&
-      matchesCountry(a.guess, meta.name, meta.aliases)
-    const points = correct ? scoreForAnswer(a.elapsedMs) : 0
-    return { ...a, countryName, correct, points }
+  let streak = 0
+  const details = answers.map((a) => {
+    const graded = gradeAnswer(a, streak)
+    streak = graded.streak
+    return graded
   })
 
   return {
@@ -37,6 +50,7 @@ export function gradeAnswers(answers: RoundAnswer[]): {
     countriesFound: details.filter((d) => d.correct).length,
     answered: details.filter((d) => d.guess != null).length,
     skipped: details.filter((d) => d.guess == null).length,
+    bestStreak: details.reduce((m, d) => Math.max(m, d.streak), 0),
     details,
   }
 }

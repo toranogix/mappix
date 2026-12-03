@@ -1,7 +1,9 @@
 import { useEffect, useState, type SubmitEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
+import { Flame } from 'lucide-react'
 import { useLocale } from '../lib/LocaleContext'
 import { getStoredPlayerName, setStoredPlayerName } from '../lib/storage'
+import { getDailyRecord, getDayStreak, puzzleNumber, todayKey } from '../lib/daily'
 
 export default function HomePage() {
   const navigate = useNavigate()
@@ -9,6 +11,9 @@ export default function HomePage() {
   const [name, setName] = useState(() => getStoredPlayerName())
   const [error, setError] = useState('')
   const copy = t.home
+  const dailyKey = todayKey()
+  const dailyDone = getDailyRecord(dailyKey) != null
+  const dayStreak = getDayStreak(dailyKey).count
 
   useEffect(() => {
     setError('')
@@ -52,6 +57,15 @@ export default function HomePage() {
           {copy.play}
         </button>
       </form>
+
+      <Link className={`home-daily${dailyDone ? ' is-done' : ''}`} to="/daily">
+        <span className="home-daily__title">{t.daily.homeCta(puzzleNumber(dailyKey))}</span>
+        <span className="home-daily__meta">
+          {dailyDone && <span className="home-daily__done">✓ {t.daily.homeDone}</span>}
+          {dayStreak > 0 && <span> {<Flame size={18} aria-hidden />} {dayStreak}</span>}
+          <span aria-hidden>→</span>
+        </span>
+      </Link>
 
       <Link className="home-leaderboard" to="/classement">
         {copy.leaderboard}
