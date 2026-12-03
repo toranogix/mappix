@@ -150,6 +150,7 @@ export const messages = {
       shareMore: 'Autres applis…',
       shareClose: 'Fermer',
       shareSubject: 'Mon résultat Mappix',
+      instagramCopied: 'Texte copié ! Colle-le dans un message Instagram.',
     },
     leaderboard: {
       kicker: 'Hall of fame',
@@ -294,6 +295,7 @@ export const messages = {
       shareMore: 'More apps…',
       shareClose: 'Close',
       shareSubject: 'My Mappix result',
+      instagramCopied: 'Text copied! Paste it into an Instagram message.',
     },
     leaderboard: {
       kicker: 'Hall of fame',

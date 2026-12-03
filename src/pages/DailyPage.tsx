@@ -62,6 +62,7 @@ export default function DailyPage() {
   const shareUrl = `${window.location.origin}/daily`
   const text = record ? shareText(t, record, streak.count, shareUrl, copy.pts) : ''
   const canNativeShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
+  const isTouch = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches
 
   // A new day started while the page was open: reload so the new challenge shows
   useEffect(() => {
@@ -79,24 +80,26 @@ export default function DailyPage() {
 
   function share() {
     if (!record) return
-    if (canNativeShare && window.matchMedia('(pointer: coarse)').matches) {
+    if (canNativeShare && isTouch) {
       void nativeShare()
       return
     }
     setMenuOpen((open) => !open)
   }
 
-  async function copyText() {
+  async function copyText(): Promise<boolean> {
     try {
       await navigator.clipboard.writeText(text)
       copied()
+      return true
     } catch {
       if (legacyCopy(text)) {
         copied()
-        return
+        return true
       }
       setManualText(text)
       setShareState('error')
+      return false
     }
 
     function copied() {
@@ -106,14 +109,12 @@ export default function DailyPage() {
     }
   }
 
-  const message = text.replace(`\n${shareUrl}`, '')
   const enc = encodeURIComponent
+
   const links = [
     { label: 'WhatsApp', href: `https://wa.me/?text=${enc(text)}`},
-    { label: 'Instagram', href: `https://www.instagram.com/share?text=${enc(text)}`},
     { label: 'X', href: `https://x.com/intent/tweet?text=${enc(text)}`},
     { label: 'Facebook', href: `https://www.facebook.com/sharer/sharer.php?u=${enc(shareUrl)}`},
-    { label: 'Telegram', href: `https://t.me/share/url?url=${enc(shareUrl)}&text=${enc(message)}`},
   ]
 
   return (
@@ -206,7 +207,13 @@ export default function DailyPage() {
                 </div>
                 <div className="share-menu__grid">
                   {links.map((l) => (
-                    <a key={l.label} className="btn btn-ghost" href={l.href} target="_blank" rel="noopener noreferrer">
+                    <a
+                      key={l.label}
+                      className="btn btn-ghost"
+                      href={l.href}
+                      target={isTouch ? undefined : '_blank'}
+                      rel="noopener noreferrer"
+                    >
                       {l.label}
                     </a>
                   ))}
