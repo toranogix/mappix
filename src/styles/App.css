@@ -4,8 +4,7 @@
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
-  min-height: 100dvh;
-  padding-block: 3rem;
+  padding-block: 2rem;
   position: relative;
 }
 
