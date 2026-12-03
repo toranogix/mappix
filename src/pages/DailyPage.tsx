@@ -109,10 +109,11 @@ export default function DailyPage() {
   const message = text.replace(`\n${shareUrl}`, '')
   const enc = encodeURIComponent
   const links = [
-    { label: 'WhatsApp', href: `https://wa.me/?text=${enc(text)}` },
-    { label: 'X', href: `https://twitter.com/intent/tweet?text=${enc(text)}` },
-    { label: 'Facebook', href: `https://www.facebook.com/sharer/sharer.php?u=${enc(shareUrl)}` },
-    { label: 'Telegram', href: `https://t.me/share/url?url=${enc(shareUrl)}&text=${enc(message)}` },
+    { label: 'WhatsApp', href: `https://wa.me/?text=${enc(text)}`},
+    { label: 'Instagram', href: `https://www.instagram.com/share?text=${enc(text)}`},
+    { label: 'X', href: `https://x.com/intent/tweet?text=${enc(text)}`},
+    { label: 'Facebook', href: `https://www.facebook.com/sharer/sharer.php?u=${enc(shareUrl)}`},
+    { label: 'Telegram', href: `https://t.me/share/url?url=${enc(shareUrl)}&text=${enc(message)}`},
   ]
 
   return (
